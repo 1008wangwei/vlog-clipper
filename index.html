@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vlog AI 智能快速剪輯助手</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            background: var(--bg-card);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; }
+        }
+
+        /* 左側：控制面板 */
+        .panel-control {
+            padding: 30px;
+            border-right: 1px solid #334155;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .upload-box {
+            border: 2px dashed #475569;
+            padding: 30px;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(255,255,255,0.02);
+        }
+
+        .upload-box:hover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        select, input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            background: #0f172a;
+            border: 1px solid #475569;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        select:focus {
+            border-color: var(--primary);
+        }
+
+        .btn-submit {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn-submit:hover {
+            background: var(--primary-hover);
+        }
+
+        /* 右側：預覽與結果 */
+        .panel-preview {
+            padding: 30px;
+            background: rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .video-placeholder {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: #0f172a;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-muted);
+            border: 1px solid #334155;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .video-placeholder.portrait {
+            aspect-ratio: 9/16;
+            max-width: 280px;
+            margin: 0 auto;
+        }
+
+        /* 影片時間軸段落選取 */
+        .timeline-container {
+            margin-top: 10px;
+        }
+        
+        .segment-list {
+            display: flex;
+            gap: 10px;
+            margin-top: 8px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+
+        .segment-tag {
+            background: #334155;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .segment-tag.active {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: var(--primary);
+            color: #fff;
+        }
+
+        /* 音樂推薦區塊 */
+        .music-section {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .music-options {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 10px;
+        }
+
+        .music-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: #0f172a;
+            margin-top: 6px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .music-item input {
+            margin-right: 10px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background: var(--accent);
+            color: #fff;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            position: absolute;
+            top: 10px;
+            right: 10px;
+        }
+
+        .hidden { display: none !important; }
+
+        /* 載入動畫 */
+        .loader {
+            border: 4px solid #334155;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="panel-control">
+        <h2>🎬 Vlog 快速剪輯設定</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 10px;">上傳素材並設定您心目中的影片質感與節奏</p>
+        
+        <div class="form-group">
+            <label>上傳 Vlog 影片素材</label>
+            <div class="upload-box" id="uploadBox">
+                <span style="font-size: 2rem;">📁</span>
+                <p id="uploadText" style="margin-top: 5px; font-size: 0.9rem;">點擊或拖曳影片至此</p>
+                <input type="file" id="videoInput" accept="video/*" class="hidden">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="aspectRatio">(1) 畫面比例</label>
+            <select id="aspectRatio">
+                <option value="landscape">橫式 (16:9) - 適合 YouTube/長影片</option>
+                <option value="portrait">直式 (9:16) - 適合 Reels/TikTok/Shorts</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="qualityEnhance">(2) 畫質提升 (維持原幀率)</label>
+            <select id="qualityEnhance">
+                <option value="2k">提升至 2K 超高畫質</option>
+                <option value="4k">提升至 4K 電影級畫質</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="tempo">(3) 剪輯節奏風格</label>
+            <select id="tempo">
+                <option value="chill">放鬆慵懶 (Vlog、生活紀錄、旅行)</option>
+                <option value="fast">短影音快節奏 (卡點、美食、評測)</option>
+            </select>
+        </div>
+
+        <button class="btn-submit" id="btnAnalyze">✨ 開始智能分析與剪輯</button>
+    </div>
+
+    <div class="panel-preview">
+        <h2>🖥️ 剪輯預覽輸出</h2>
+        
+        <div class="video-placeholder" id="videoPreviewContainer">
+            <div id="previewInitial">上傳影片並點擊分析以生成預覽</div>
+            <div id="previewLoading" class="hidden" style="text-align: center;">
+                <div class="loader"></div>
+                <p>AI 正在分析畫面、優化畫質中...</p>
+            </div>
+            <div id="previewSuccess" class="hidden" style="text-align: center; width: 100%;">
+                <span class="status-badge" id="badgeQuality">4K 輸出已就緒</span>
+                <p style="font-size: 3rem;">🎞️</p>
+                <p style="font-weight: bold; margin-top: 10px;">流暢高質感 Vlog 預覽已生成</p>
+                <p style="font-size: 0.8rem; color: var(--text-muted);" id="currentTempoText">節奏：放鬆慵懶</p>
+            </div>
+        </div>
+
+        <div class="timeline-container hidden" id="timelineSection">
+            <label>✂️ AI 推薦選取段落 (點擊可切換精選精華)</label>
+            <div class="segment-list" id="segmentList">
+                </div>
+        </div>
+
+        <div class="music-section hidden" id="musicSection">
+            <label style="font-weight: bold; color: #fff; display: block; margin-bottom: 10px;">🎵 依節奏內容智能推薦無版權音樂</label>
+            
+            <div class="music-options">
+                <label><input type="radio" name="audioSource" value="bgm" checked> 使用推薦配樂 (+原音背景)</label>
+                <label><input type="radio" name="audioSource" value="original"> 僅使用影片原音檔</label>
+            </div>
+
+            <div id="musicList">
+                </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const uploadBox = document.getElementById('uploadBox');
+    const videoInput = document.getElementById('videoInput');
+    const uploadText = document.getElementById('uploadText');
+    const btnAnalyze = document.getElementById('btnAnalyze');
+    
+    const previewInitial = document.getElementById('previewInitial');
+    const previewLoading = document.getElementById('previewLoading');
+    const previewSuccess = document.getElementById('previewSuccess');
+    const videoPreviewContainer = document.getElementById('videoPreviewContainer');
+    const badgeQuality = document.getElementById('badgeQuality');
+    const currentTempoText = document.getElementById('currentTempoText');
+    
+    const timelineSection = document.getElementById('timelineSection');
+    const segmentList = document.getElementById('segmentList');
+    const musicSection = document.getElementById('musicSection');
+    const musicList = document.getElementById('musicList');
+
+    // 模擬音樂資料庫
+    const musicDatabase = {
+        chill: [
+            { title: "☕ Lazy Sunday Morning", genre: "Lo-Fi / Chillhop", duration: "2:45" },
+            { title: "🌊 Ocean Breeze", genre: "Acoustic Guitar", duration: "3:12" },
+            { title: "🌆 City Lights Walk", genre: "Ambient Jazz", duration: "2:58" },
+            { title: "🍃 Cozy Fireplace", genre: "Folk Acoustic", duration: "3:20" }
+        ],
+        fast: [
+            { title: "⚡ Neon Drive", genre: "Synthwave / Fast", duration: "2:15" },
+            { title: "🍔 Street Food Beat", genre: "Upbeat Funk", duration: "1:58" },
+            { title: "💥 Hyper Energy", genre: "Modern Trap", duration: "2:05" },
+            { title: "🛹 Summer Skateboarding", genre: "Pop Punk", duration: "2:22" },
+            { title: "🕺 Groovy Night Out", genre: "Nu-Disco", duration: "2:30" }
+        ]
+    };
+
+    // 模擬段落資料
+    const segmentsData = {
+        chill: ["📍 開頭唯美空鏡 (0:00-0:05)", "📍 人物特寫/探店 (0:05-0:18)", "📍 全景生活感流暢敘事 (0:18-0:45)"],
+        fast: ["⚡ 震撼開頭閃剪 (0:00-0:03)", "⚡ 美食/好物快速轉場 (0:03-0:12)", "⚡ 重點卡點精華 (0:12-0:20)", "⚡ 節奏結尾 (0:20-0:25)"]
+    };
+
+    // 觸發檔案上傳
+    uploadBox.addEventListener('click', () => videoInput.click());
+    
+    videoInput.addEventListener('change', (e) => {
+        if(e.target.files.length > 0) {
+            uploadText.innerText = `已選取影片：${e.target.files[0].name}`;
+            uploadBox.style.borderColor = "var(--accent)";
+        }
+    });
+
+    // 開始分析按鈕事件
+    btnAnalyze.addEventListener('click', () => {
+        // 切換至載入狀態
+        previewInitial.classList.add('hidden');
+        previewSuccess.classList.add('hidden');
+        timelineSection.classList.add('hidden');
+        musicSection.classList.add('hidden');
+        previewLoading.classList.remove('hidden');
+
+        // 讀取設定值
+        const ratio = document.getElementById('aspectRatio').value;
+        const quality = document.getElementById('qualityEnhance').value.toUpperCase();
+        const tempo = document.getElementById('tempo').value;
+
+        // 依比例動態調整預覽視窗樣式
+        if(ratio === 'portrait') {
+            videoPreviewContainer.classList.add('portrait');
+        } else {
+            videoPreviewContainer.classList.remove('portrait');
+        }
+
+        // 模擬 AI 處理時間 2 秒
+        setTimeout(() => {
+            previewLoading.classList.add('hidden');
+            previewSuccess.classList.remove('hidden');
+            timelineSection.classList.remove('hidden');
+            musicSection.classList.remove('hidden');
+
+            // 更新畫質標籤
+            badgeQuality.innerText = `${quality} 畫質優化完成 (幀率不變)`;
+            currentTempoText.innerText = `剪輯節奏：${tempo === 'chill' ? '放鬆慵懶風格' : '短影音快節奏風格'}`;
+
+            // 動態生成選取段落
+            segmentList.innerHTML = '';
+            segmentsData[tempo].forEach((seg, index) => {
+                const tag = document.createElement('div');
+                tag.className = `segment-tag ${index === 0 ? 'active' : ''}`;
+                tag.innerText = seg;
+                tag.onclick = () => {
+                    document.querySelectorAll('.segment-tag').forEach(t => t.classList.remove('active'));
+                    tag.classList.add('active');
+                };
+                segmentList.appendChild(tag);
+            });
+
+            // 動態推薦 3-5 首無版權音樂
+            musicList.innerHTML = '';
+            musicDatabase[tempo].forEach((music, index) => {
+                const item = document.createElement('div');
+                item.className = 'music-item';
+                item.innerHTML = `
+                    <div style="display: flex; align-items: center;">
+                        <input type="radio" name="selectedBgm" id="bgm_${index}" ${index === 0 ? 'checked' : ''}>
+                        <label for="bgm_${index}">
+                            <strong>${music.title}</strong> <br>
+                            <span style="font-size:0.75rem; color:var(--text-muted);">${music.genre}</span>
+                        </label>
+                    </div>
+                    <span style="font-size:0.8rem; color:var(--text-muted);">${music.duration}</span>
+                `;
+                musicList.appendChild(item);
+            });
+
+        }, 2000);
+    });
+
+    // 監聽配樂/原音切換
+    document.querySelectorAll('input[name="audioSource"]').forEach(radio => {
+        radio.addEventListener('change', (e) => {
+            const bgmInputs = document.querySelectorAll('input[name="selectedBgm"]');
+            if(e.target.value === 'original') {
+                bgmInputs.forEach(input => input.disabled = true);
+                musicList.style.opacity = "0.5";
+            } else {
+                bgmInputs.forEach(input => input.disabled = false);
+                musicList.style.opacity = "1";
+            }
+        });
+    });
+</script>
+
+</body>
+</html>
